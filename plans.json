@@ -1,0 +1,10 @@
+{
+  "currency": "RUB",
+  "days": 30,
+  "status": "estimate",
+  "plans": [
+    {"id":"start", "label":"Старт", "units":1000, "channels":25, "price":1990, "per_extra_1000":1490, "max_blocks":5},
+    {"id":"business", "label":"Бизнес", "units":10000, "channels":200, "price":11900, "per_extra_1000":990, "max_blocks":25},
+    {"id":"platform", "label":"Платформа", "units":50000, "channels":1000, "price":34900, "per_extra_1000":0, "max_blocks":0}
+  ]
+}

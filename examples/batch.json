@@ -1,0 +1,27 @@
+[
+  {
+    "key": "edition-001-tg-news",
+    "body": {
+      "channel_id": "tg-news",
+      "content": "Demo / 01",
+      "publish_at": "2030-01-02T13:30:00Z",
+      "asset_ref": "cover_01_v1"
+    }
+  },
+  {
+    "key": "edition-001-vk-news",
+    "body": {
+      "channel_id": "vk-news",
+      "content": "Demo / 01",
+      "publish_at": "2030-01-02T13:30:00Z"
+    }
+  },
+  {
+    "key": "edition-001-tg-city",
+    "body": {
+      "channel_id": "tg-city",
+      "content": "Demo / 01",
+      "publish_at": "2030-01-02T13:30:00Z"
+    }
+  }
+]
