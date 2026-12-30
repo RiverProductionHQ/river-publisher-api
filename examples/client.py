@@ -23,7 +23,7 @@ def call(path, data=None, key=None):
 
 if __name__ == "__main__":
     batch = json.loads(Path(__file__).with_name("batch.json").read_text(encoding="utf-8"))
-    print("Quote", call("quote", {"units": 10000, "channels": 100}))
+    print("Quote", call("quote", {"posts": 8000, "articles": 2000}))
     for item in batch:
         call("jobs/validate", item["body"])
     jobs = [call("jobs", item["body"], item["key"]) for item in batch]

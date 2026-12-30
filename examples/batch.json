@@ -17,10 +17,12 @@
     }
   },
   {
-    "key": "edition-001-tg-city",
+    "key": "edition-001-telegraph",
     "body": {
-      "channel_id": "tg-city",
-      "content": "Demo / 01",
+      "channel_id": "telegraph-news",
+      "kind": "article",
+      "title": "City news",
+      "content": "Demo edition. This article uses one unit from the same pool as social posts.",
       "publish_at": "2030-01-02T13:30:00Z"
     }
   }

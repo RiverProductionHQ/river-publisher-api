@@ -2,8 +2,8 @@
   "openapi": "3.1.0",
   "info": {
     "title": "River Publisher API · local sandbox",
-    "version": "0.1.0",
-    "description": "Local mock only. Telegram and VK destinations are fictional. No credentials, uploads or real publications.",
+    "version": "0.2.0",
+    "description": "Local mixed social and article publishing demo. Fictional destinations only. No account caps, payments or external deliveries.",
     "license": {
       "name": "MIT",
       "identifier": "MIT"
@@ -602,7 +602,7 @@
     "/v1/quote": {
       "post": {
         "operationId": "estimate",
-        "summary": "Estimate a 30-day pilot in RUB. No order or payment.",
+        "summary": "Estimate shared social and article volume for 30 days in RUB",
         "parameters": [
           {
             "name": "X-Demo-Project",
@@ -706,37 +706,106 @@
   "components": {
     "schemas": {
       "Submission": {
-        "type": "object",
-        "additionalProperties": false,
-        "properties": {
-          "channel_id": {
-            "type": "string",
-            "enum": [
-              "tg-news",
-              "tg-city",
-              "vk-news"
-            ]
+        "oneOf": [
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "channel_id": {
+                "type": "string",
+                "enum": [
+                  "tg-news",
+                  "tg-city",
+                  "vk-news",
+                  "max-news"
+                ]
+              },
+              "content": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 1000,
+                "pattern": "\\S"
+              },
+              "publish_at": {
+                "type": "string",
+                "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$",
+                "format": "date-time"
+              },
+              "asset_ref": {
+                "type": "string",
+                "pattern": "^[a-zA-Z0-9_-]{1,60}_v[1-9][0-9]{0,5}$"
+              },
+              "kind": {
+                "const": "post",
+                "default": "post"
+              }
+            },
+            "required": [
+              "channel_id",
+              "content",
+              "publish_at"
+            ],
+            "if": {
+              "properties": {
+                "channel_id": {
+                  "enum": [
+                    "vk-news",
+                    "max-news"
+                  ]
+                }
+              }
+            },
+            "then": {
+              "not": {
+                "required": [
+                  "asset_ref"
+                ]
+              }
+            }
           },
-          "content": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 1000,
-            "pattern": "\\S"
-          },
-          "publish_at": {
-            "type": "string",
-            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$",
-            "format": "date-time"
-          },
-          "asset_ref": {
-            "type": "string",
-            "pattern": "^[a-zA-Z0-9_-]{1,60}_v[1-9][0-9]{0,5}$"
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "kind",
+              "title",
+              "channel_id",
+              "content",
+              "publish_at"
+            ],
+            "properties": {
+              "kind": {
+                "const": "article"
+              },
+              "title": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200,
+                "pattern": "\\S"
+              },
+              "content": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 10000,
+                "pattern": "\\S"
+              },
+              "channel_id": {
+                "enum": [
+                  "telegraph-news",
+                  "blogger-news",
+                  "wp-news",
+                  "ghost-news",
+                  "forem-news"
+                ],
+                "type": "string"
+              },
+              "publish_at": {
+                "type": "string",
+                "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$",
+                "format": "date-time"
+              }
+            }
           }
-        },
-        "required": [
-          "channel_id",
-          "content",
-          "publish_at"
         ],
         "examples": [
           {
@@ -751,25 +820,13 @@
             "publish_at": "2030-01-02T13:30:00Z"
           },
           {
-            "channel_id": "tg-city",
-            "content": "Demo / 01",
+            "channel_id": "telegraph-news",
+            "kind": "article",
+            "title": "City news",
+            "content": "Demo edition. This article uses one unit from the same pool as social posts.",
             "publish_at": "2030-01-02T13:30:00Z"
           }
-        ],
-        "if": {
-          "properties": {
-            "channel_id": {
-              "const": "vk-news"
-            }
-          }
-        },
-        "then": {
-          "not": {
-            "required": [
-              "asset_ref"
-            ]
-          }
-        }
+        ]
       },
       "Job": {
         "type": "object",
@@ -784,7 +841,13 @@
             "enum": [
               "tg-news",
               "tg-city",
-              "vk-news"
+              "vk-news",
+              "max-news",
+              "telegraph-news",
+              "blogger-news",
+              "wp-news",
+              "ghost-news",
+              "forem-news"
             ]
           },
           "status": {
@@ -808,6 +871,13 @@
               "string",
               "null"
             ]
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "post",
+              "article"
+            ]
           }
         },
         "required": [
@@ -815,7 +885,8 @@
           "channel_id",
           "status",
           "revision",
-          "receipt"
+          "receipt",
+          "kind"
         ]
       },
       "Error": {
@@ -871,23 +942,73 @@
         "properties": {}
       },
       "Volume": {
-        "type": "object",
-        "additionalProperties": false,
-        "properties": {
-          "units": {
-            "type": "integer",
-            "minimum": 1,
-            "maximum": 1000000000
+        "oneOf": [
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "units": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 1000000000
+              },
+              "channels": {
+                "type": "integer",
+                "minimum": 0,
+                "deprecated": true,
+                "description": "Optional legacy metadata. Ignored for pricing."
+              }
+            },
+            "required": [
+              "units"
+            ]
           },
-          "channels": {
-            "type": "integer",
-            "minimum": 1,
-            "maximum": 1000000000
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "posts",
+              "articles"
+            ],
+            "properties": {
+              "posts": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 1000000000
+              },
+              "articles": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 1000000000
+              }
+            },
+            "anyOf": [
+              {
+                "properties": {
+                  "posts": {
+                    "minimum": 1
+                  }
+                }
+              },
+              {
+                "properties": {
+                  "articles": {
+                    "minimum": 1
+                  }
+                }
+              }
+            ]
           }
-        },
-        "required": [
-          "units",
-          "channels"
+        ],
+        "description": "Total must be 1 to 1,000,000,000 placements. No limit on connected accounts.",
+        "examples": [
+          {
+            "posts": 8000,
+            "articles": 2000
+          },
+          {
+            "units": 10000
+          }
         ]
       },
       "Estimate": {

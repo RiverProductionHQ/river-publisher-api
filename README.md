@@ -1,8 +1,16 @@
 # River Publisher API
 
-**Bulk social media publishing for SaaS, agencies and AI tools** · [Русский](README.ru.md) · [OpenAPI 3.1](openapi.json) · [Calculate pricing](https://riverproduction.ru/produkty/river-publisher/api/#calc) · [Apply for access](https://riverproduction.ru/produkty/river-publisher/api/#apply)
+**Bulk social media and article publishing API for SaaS, agencies and AI tools** · [Русский](README.ru.md) · [OpenAPI 3.1](openapi.json) · [Calculate pricing](https://riverproduction.ru/produkty/river-publisher/api/#calc) · [Apply for access](https://riverproduction.ru/produkty/river-publisher/api/#apply)
 
-Try one story across three destinations in a local HTTP sandbox. Schedule by UTC time, handle a partial failure and reconcile a missing receipt without charging twice. Use an opaque versioned reference for a file in your own storage.
+Try bulk autoposting in a local HTTP sandbox. Schedule two social posts (Telegram and VK) and one Telegraph article from a single placement pool. A confirmed delivery to one destination counts once. Publishing one article on two websites uses two placements. No channel caps or per-channel fees.
+
+## Estimate costs
+
+Send `{"posts":8000,"articles":2000}` or `{"units":10000}` to `POST /v1/quote`. Both estimate 11,900 RUB for 30 days. Allocations can change within a package. A channel still requires permission. Check [plans](plans.json) for included volume and extra blocks.
+
+## Try a mixed batch
+
+Use the [sample batch](examples/batch.json) and either client below. Schedule by UTC time, handle a partial failure and reconcile a missing receipt without charging twice. Use an opaque versioned reference for a file in your own storage.
 
 **Demo only.** No accounts, API tokens, external calls or actual posts. All jobs live in memory until you stop the process. Use fictional data. Apply separately for live partner access.
 

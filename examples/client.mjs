@@ -12,7 +12,7 @@ async function call(path, body, key) {
   if (!response.ok) throw new Error(result.error);
   return result;
 }
-console.log(await call('quote', { units: 10000, channels: 100 }));
+console.log(await call('quote', { posts: 8000, articles: 2000 }));
 for (const { body } of batch) await call('jobs/validate', body);
 const jobs = await Promise.all(batch.map(({ key, body }) => call('jobs', body, key)));
 for (const [i, job] of jobs.entries()) {

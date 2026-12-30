@@ -127,16 +127,62 @@ class APITest(unittest.TestCase):
 
     def test_quote(self):
         for n, channels, rub in [(1, 1, 1990), (1001, 25, 3480), (6000, 25, 9440),
-                                 (6001, 25, 11900), (1000, 26, 11900), (10000, 200, 11900),
+                                 (6001, 25, 11900), (1000, 26, 1990), (10000, 200, 11900),
                                  (10001, 200, 12890), (33000, 200, 34670), (33001, 100, 34900),
-                                 (50000, 1000, 34900), (2000, 201, 34900),
-                                 (50001, 100, None), (10000, 1001, None)]:
+                                 (50000, 1000, 34900), (2000, 201, 3480),
+                                 (50001, 100, None), (10000, 1001, 11900)]:
             code, doc = self.call("quote", dict(units=n, channels=channels))
             self.assertEqual(code, 200)
             self.assertEqual(doc.get("rub"), rub)
         for n in (False, 0, -1, 1.1, "10"):
             self.assertEqual(self.call("quote", dict(units=n, channels=1))[0], 400)
 
+
+    def test_pool(self):
+        for posts, articles, price in [(0, 1000, 1990), (999, 1, 1990), (0, 1001, 3480),
+                                       (6001, 0, 11900), (8000, 2000, 11900),
+                                       (12000, 21001, 34900), (50, 50000, None)]:
+            status, quote = self.call("quote", dict(posts=posts, articles=articles))
+            self.assertEqual(status, 200)
+            self.assertEqual(quote.get("rub"), price)
+        plain = self.call("quote", {"units": 1000})
+        self.assertEqual(plain[1]["rub"], 1990)
+        for channels in [0, 1, 25, 201, 999999]:
+            self.assertEqual(plain, self.call("quote", dict(units=1000, channels=channels)))
+        for data in [dict(posts=1, articles=-1), dict(posts=0, articles=0),
+                     dict(posts=True, articles=5), dict(posts=1, articles=1, units=2),
+                     dict(units=10, channels="3"), dict(posts=10**9, articles=1)]:
+            self.assertEqual(self.call("quote", data)[0], 400)
+
+    def test_shared_quota(self):
+        post = self.create()
+        article = dict(kind="article", channel_id="blogger-news", title="Edition",
+                       content="Body", publish_at=SAMPLE["publish_at"])
+        first = self.call("jobs", article, "story")
+        self.assertEqual(first[0], 201)
+        self.assertEqual(first[1]["kind"], "article")
+        self.assertEqual(self.call("jobs", article, "story"), (200, first[1]))
+        self.assertEqual(self.call("jobs", dict(article, title="Changed"), "story")[0], 409)
+        other = self.call("jobs", dict(article, channel_id="wp-news"), "story-wp")
+        self.assertEqual(other[0], 201)
+        self.balance(0, 3)
+        self.assertEqual(self.call("jobs", SAMPLE, "more")[0], 409)
+        for job in [post, "jobs/"+first[1]["id"]]:
+            self.assertEqual(self.call(job+"/simulate", {"status": "published"})[0], 200)
+        self.call("jobs/"+other[1]["id"]+"/simulate", {"status": "failed"})
+        self.balance(2, 0)
+
+    def test_article_validation(self):
+        from ledger import ARTICLES
+        data = dict(kind="article", title="Issue", channel_id="telegraph-news",
+                    content="a"*2000, publish_at=SAMPLE["publish_at"])
+        for name in ARTICLES:
+            self.assertEqual(self.call("jobs/validate", dict(data, channel_id=name))[0], 200)
+        for edits in [dict(title=" "), dict(kind="post"), dict(kind="unknown"),
+                      dict(channel_id="vk-news"), dict(content="x"*10001), dict(asset_ref="file_v1")]:
+            self.assertEqual(self.call("jobs/validate", dict(data, **edits))[0], 400)
+        self.assertEqual(self.call("jobs/validate", data, project="beta")[0], 403)
+        self.balance(0, 0)
 
 if __name__ == "__main__":
     unittest.main()

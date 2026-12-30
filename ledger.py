@@ -7,7 +7,9 @@ from threading import RLock
 import uuid
 
 PLANS = json.loads(Path(__file__).with_name("plans.json").read_text(encoding="utf-8"))
-CHANNELS = ("tg-news", "tg-city", "vk-news")
+POSTS = ("tg-news", "tg-city", "vk-news", "max-news")
+ARTICLES = ("telegraph-news", "blogger-news", "wp-news", "ghost-news", "forem-news")
+CHANNELS = POSTS + ARTICLES
 HELD = {"scheduled", "uncertain"}
 NEXT = {"scheduled": {"published", "cancelled", "failed", "uncertain"},
         "uncertain": {"published", "failed", "unresolved"}}
@@ -29,12 +31,20 @@ def matches(pattern, value):
 
 
 def quote(data):
-    require(set(data) == {"units", "channels"} and
-            all(type(n) is int and 0 < n <= 10**9 for n in data.values()), "invalid_volume")
+    if set(data) in ({"units"}, {"units", "channels"}):
+        # The optional v0.1 channel count no longer affects price.
+        require("channels" not in data or (type(data["channels"]) is int and data["channels"] >= 0),
+                "invalid_volume")
+        units = data["units"]
+    else:
+        require(set(data) == {"posts", "articles"} and
+                all(type(n) is int and n >= 0 for n in data.values()), "invalid_volume")
+        units = data["posts"] + data["articles"]
+    require(type(units) is int and 0 < units <= 10**9, "invalid_volume")
     options = []
     for plan in PLANS["plans"]:
-        extra = max(0, (data["units"] - plan["units"] + 999) // 1000)
-        if extra <= plan["max_blocks"] and data["channels"] <= plan["channels"]:
+        extra = max(0, (units - plan["units"] + 999) // 1000)
+        if extra <= plan["max_blocks"]:
             options.append(dict(plan=plan["id"], quota=plan["units"] + extra * 1000,
                                 blocks=extra, rub=plan["price"] + plan["per_extra_1000"] * extra))
     if not options:
@@ -43,12 +53,21 @@ def quote(data):
 
 
 def validate(body, channels):
-    require({"channel_id", "content", "publish_at"} <= set(body)
-            <= {"channel_id", "content", "publish_at", "asset_ref"})
+    kind = body.get("kind", "post")
+    require(kind in ("post", "article"), "invalid_kind")
+    article = kind == "article"
+    common = {"channel_id", "content", "publish_at"}
+    if article:
+        require(set(body) == common | {"kind", "title"}, "invalid_article")
+        title = body["title"]
+        require(isinstance(title, str) and title.strip() and len(title) <= 200, "invalid_title")
+    else:
+        require(common <= set(body) <= common | {"kind", "asset_ref"})
     channel = body["channel_id"]
     require(isinstance(channel, str) and channel in channels, "channel_not_granted", 403)
+    require(channel in (ARTICLES if article else POSTS), "wrong_destination")
     text = body["content"]
-    require(isinstance(text, str) and text.strip() and len(text) <= 1000, "invalid_text")
+    require(isinstance(text, str) and text.strip() and len(text) <= (10000 if article else 1000), "invalid_text")
     when = body["publish_at"]
     require(matches(r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z", when), "invalid_time")
     try:
@@ -86,7 +105,7 @@ class Project:
             job_id = uuid.uuid4().hex
             self.keys[key] = (body.copy(), job_id)
             self.jobs[job_id] = dict(id=job_id, status="scheduled", channel_id=body["channel_id"],
-                                     revision=1, receipt=None)
+                                     revision=1, kind=body.get("kind", "post"), receipt=None)
             self.held += 1
             return 201, self.read(job_id)
 
