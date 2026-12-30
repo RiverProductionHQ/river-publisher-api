@@ -1,10 +1,10 @@
 # River Publisher API
 
-**Bulk social media publishing for SaaS, agencies and AI tools** · [Русский](README.ru.md) · [OpenAPI 3.1](openapi.json) · [Estimate a pilot](https://riverproduction.ru/produkty/river-publisher/api/)
+**Bulk social media publishing for SaaS, agencies and AI tools** · [Русский](README.ru.md) · [OpenAPI 3.1](openapi.json) · [Calculate pricing](https://riverproduction.ru/produkty/river-publisher/api/#calc) · [Apply for access](https://riverproduction.ru/produkty/river-publisher/api/#apply)
 
 Try one story across three destinations in a local HTTP sandbox. Schedule by UTC time, handle a partial failure and reconcile a missing receipt without charging twice. Use an opaque versioned reference for a file in your own storage.
 
-**Demo only.** No accounts, API tokens, external calls or actual posts. All jobs live in memory until you stop the process. Use fictional data. Live partner access is by discussion only.
+**Demo only.** No accounts, API tokens, external calls or actual posts. All jobs live in memory until you stop the process. Use fictional data. Apply separately for live partner access.
 
 ## Run locally
 
@@ -40,6 +40,10 @@ Send the same request twice. The first call returns 201 and a job ID. The second
 - [Python client](examples/client.py) · [JavaScript client](examples/client.mjs) · [River Publisher MCP](https://github.com/RiverProductionHQ/river-publisher-mcp)
 - Run `python -m unittest -v` from this directory. Tests use an ephemeral loopback port and cover project scope, retries, concurrent reservations, input checks and estimates.
 
-For an integration pilot, [contact River](mailto:developers@riverproduction.ru?subject=River%20Publisher%20API%20GitHub). Include estimated monthly placements, channels, destinations, peak rate and typical file size. Never send tokens, files, private links or customer details. The pilot has no public checkout.
+## Request live access
+
+[Estimate a 30-day package](https://riverproduction.ru/produkty/river-publisher/api/#calc) and [submit an application](https://riverproduction.ru/produkty/river-publisher/api/#apply). The estimate carries over to the form. Provide your project, contact email, destinations, formats, peak rate and, for media, storage type and average file size. Never send tokens, files, private links or customer details.
+
+Save the reference shown after submission. Our target for standard setups is six hours from a complete application, excluding time awaiting approvals. Custom loads and formats require a separate estimate. Applying does not trigger a payment or authorise any posts.
 
 [MIT](LICENSE) covers this repository's example code and sandbox. The hosted service, credentials and brand rights are separate.
